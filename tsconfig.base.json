@@ -1,0 +1,36 @@
+{
+  "compilerOptions": {
+    "module": "CommonJS",
+    "target": "ES2021",
+    "moduleResolution": "Node",
+    "resolveJsonModule": true,
+    "esModuleInterop": true,
+    "allowSyntheticDefaultImports": true,
+
+    "emitDecoratorMetadata": true,
+    "experimentalDecorators": true,
+
+    "declaration": true,
+    "removeComments": true,
+    "sourceMap": true,
+    "incremental": true,
+    "skipLibCheck": true,
+
+    "baseUrl": ".",
+    "paths": {
+      "@lhw/*": ["packages/*/src"],
+      "@api/*": ["apps/api/src/*"]
+    },
+    "typeRoots": ["./node_modules/@types", "./@types"],
+
+    "strict": true,
+    "strictNullChecks": true,
+    "forceConsistentCasingInFileNames": true,
+    "noImplicitAny": false,
+
+    "noFallthroughCasesInSwitch": true,
+    "noEmitOnError": false
+  },
+
+  "exclude": ["node_modules", "dist"]
+}
