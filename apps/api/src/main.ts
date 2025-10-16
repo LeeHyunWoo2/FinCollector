@@ -8,6 +8,7 @@ import { ValidationPipe } from '@nestjs/common';
 import helmet from '@fastify/helmet';
 import cors from '@fastify/cors';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter';
+import { ConfigService } from '@nestjs/config';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestFastifyApplication>(
@@ -15,8 +16,18 @@ async function bootstrap() {
     new FastifyAdapter({ logger: false }),
   );
 
+  const config = app.get(ConfigService);
+
+  const port = config.get<number>('port', 3000);
+  const origins = (config.get<string>('corsOrigin') ?? '*')
+    .split(',')
+    .map((s) => s.trim());
+
   await app.register(helmet, { contentSecurityPolicy: false });
-  await app.register(cors, { origin: true, credentials: true });
+  await app.register(cors, {
+    origin: origins.length === 1 && origins[0] === '*' ? true : origins,
+    credentials: true,
+  });
 
   app.useGlobalPipes(
     new ValidationPipe({
@@ -28,7 +39,7 @@ async function bootstrap() {
 
   app.useGlobalFilters(new HttpExceptionFilter());
 
-  const port = Number(process.env.PORT ?? 3000);
   await app.listen({ port, host: '0.0.0.0' });
+  console.log(`${port}에서 서버 실행중`);
 }
 void bootstrap();
