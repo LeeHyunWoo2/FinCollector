@@ -9,22 +9,35 @@
     "start:debug": "nest start --debug --watch",
     "start:prod": "node dist/apps/api/main.js",
     "lint": "eslint \"{src,test}/**/*.ts\" --fix",
-    "test": "jest",
+    "test": "jest --passWithNoTests",
     "test:watch": "jest --watch",
     "test:cov": "jest --coverage",
     "test:e2e": "jest --config ./test/jest-e2e.json",
-    "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\""
+    "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
+    "mikro-orm": "mikro-orm",
+    "db:create": "mikro-orm migration:create",
+    "db:up": "mikro-orm migration:up",
+    "db:down": "mikro-orm migration:down"
   },
   "dependencies": {
     "@fastify/cors": "^11.1.0",
     "@fastify/helmet": "^13.0.2",
+    "@mikro-orm/core": "^6.5.8",
+    "@mikro-orm/nestjs": "^6.1.1",
+    "@mikro-orm/postgresql": "^6.5.8",
     "@nestjs/common": "^11.0.1",
     "@nestjs/config": "^4.0.2",
     "@nestjs/core": "^11.0.1",
     "@nestjs/platform-fastify": "^11.1.6",
     "fastify": "^5.6.1",
     "joi": "^18.0.1",
+    "pino": "^10.0.0",
+    "pino-pretty": "^13.1.2",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1"
+  },
+  "devDependencies": {
+    "@mikro-orm/cli": "^6.5.8",
+    "@nestjs/testing": "^11.1.6"
   }
 }

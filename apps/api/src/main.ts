@@ -5,10 +5,11 @@ import {
   NestFastifyApplication,
 } from '@nestjs/platform-fastify';
 import { ValidationPipe } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import helmet from '@fastify/helmet';
 import cors from '@fastify/cors';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter';
-import { ConfigService } from '@nestjs/config';
+import { LoggerService } from './common/logger/logger.service';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestFastifyApplication>(
@@ -16,16 +17,17 @@ async function bootstrap() {
     new FastifyAdapter({ logger: false }),
   );
 
-  const config = app.get(ConfigService);
-
-  const port = config.get<number>('port', 3000);
-  const origins = (config.get<string>('corsOrigin') ?? '*')
-    .split(',')
-    .map((s) => s.trim());
+  const logger = app.get(LoggerService);
+  app.useLogger(logger);
 
   await app.register(helmet, { contentSecurityPolicy: false });
+
+  const config = app.get(ConfigService);
+  const corsCfg = config.get('cors', { infer: true });
+  const appCfg = config.get('app', { infer: true });
+
   await app.register(cors, {
-    origin: origins.length === 1 && origins[0] === '*' ? true : origins,
+    origin: corsCfg.origins,
     credentials: true,
   });
 
@@ -39,7 +41,7 @@ async function bootstrap() {
 
   app.useGlobalFilters(new HttpExceptionFilter());
 
-  await app.listen({ port, host: '0.0.0.0' });
-  console.log(`${port}에서 서버 실행중`);
+  await app.listen({ port: appCfg.port, host: '0.0.0.0' });
 }
+
 void bootstrap();
