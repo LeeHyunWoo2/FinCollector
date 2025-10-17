@@ -10,4 +10,4 @@ export const envValidationSchema = Joi.object({
     .uri({ scheme: [/^postgres$/] })
     .required(),
   CORS_ORIGIN: Joi.string().default('*'),
-}).unknown(true); // 필요 시 추가 키 허용
+}).unknown(true);
