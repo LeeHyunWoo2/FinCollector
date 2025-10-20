@@ -16,6 +16,7 @@ import {
   corsConfig,
   envValidationSchema,
 } from './config';
+import { OrchestratorModule } from '@api/orchestrator/orchestrator.module';
 
 @Module({
   imports: [
@@ -48,6 +49,7 @@ import {
 
     LoggerModule,
     DatabaseModule,
+    OrchestratorModule,
   ],
   controllers: [AppController],
   providers: [
