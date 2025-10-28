@@ -1,31 +1,48 @@
 import { Module } from '@nestjs/common';
-import { MikroOrmModule } from '@mikro-orm/nestjs';
 import { ConfigModule, ConfigService } from '@nestjs/config';
-import { NormalizedRecord } from './entities/normalized-record.entity';
+import { MikroOrmModule } from '@mikro-orm/nestjs';
 import { PostgreSqlDriver } from '@mikro-orm/postgresql';
+import { NormalizedRecord } from './entities/normalized-record.entity';
+import { dbConfig, type DbConfig } from '@api/config';
 
 @Module({
   imports: [
+    ConfigModule.forFeature(dbConfig),
+
     MikroOrmModule.forRootAsync({
-      imports: [ConfigModule],
+      imports: [ConfigModule.forFeature(dbConfig)],
       inject: [ConfigService],
       useFactory: (cfg: ConfigService) => {
-        const db = cfg.get('db', { infer: true });
-        const app = cfg.get('app', { infer: true });
+        const db = cfg.get<ReturnType<typeof dbConfig>>('db') as DbConfig;
+
         return {
           driver: PostgreSqlDriver,
           clientUrl: db.url,
           entities: [NormalizedRecord],
-          forceUtcTimezone: true,
-          debug: app.nodeEnv !== 'production',
-          migrations: {
-            path: 'dist/apps/api/src/db/migrations',
-            pathTs: 'apps/api/src/db/migrations',
-            tableName: 'mikroorm_migrations',
+          dbName: db.name,
+          host: db.host,
+          port: db.port,
+          user: db.user,
+          password: db.password,
+          debug: db.logging,
+          driverOptions: {
+            connection: db.ssl
+              ? { ssl: { rejectUnauthorized: false } }
+              : undefined,
           },
+          migrations: {
+            path: 'apps/api/migrations',
+            pathTs: 'apps/api/migrations',
+            emit: 'ts',
+            snapshot: true,
+            allOrNothing: true,
+          },
+          pool: { min: db.pool.min, max: db.pool.max },
+          connectTimeout: db.connTimeoutMs,
         };
       },
     }),
+
     MikroOrmModule.forFeature([NormalizedRecord]),
   ],
   exports: [MikroOrmModule],
