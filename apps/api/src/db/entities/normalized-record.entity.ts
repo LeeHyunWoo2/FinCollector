@@ -4,16 +4,19 @@ import { randomUUID } from 'node:crypto';
 @Entity({ tableName: 'normalized_records' })
 export class NormalizedRecord {
   @PrimaryKey({ type: 'uuid' })
-  id: string = randomUUID(); // 앱 레벨에서 uuid 부여
+  id: string = randomUUID();
 
   @Property({ length: 64 })
-  providerId!: string; // 수집 기관 식별자(예: 'mock-01')
+  providerId!: string; // 수집 기관 식별
 
   @Property({ nullable: true, length: 64 })
-  userId?: string; // 선택: 사용자 식별
+  userId?: string; // 사용자 식별
+
+  @Property({ length: 64 })
+  versionHash!: string; // 중복방지 및 스냅샷 식별
 
   @Property({ type: JsonType })
-  payload!: unknown; // 정규화된 결과(JSON)
+  payload!: unknown; // 정규화된 결과
 
   @Property({ type: 'timestamptz' })
   createdAt: Date = new Date();

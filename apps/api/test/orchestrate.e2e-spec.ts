@@ -1,24 +1,37 @@
-import { INestApplication } from '@nestjs/common';
+import { INestApplication, HttpStatus } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import * as request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { OrchestratorService } from '../src/orchestrator/orchestrator.service';
+import { OrchestrationError } from '../src/common/errors/orchestration.error';
+import { ErrorCode } from '../src/domain/schemas/error-code.enum';
 
+// 가짜 OrchestratorService - 성공 시나리오
 class OrchestratorServiceFakeSuccess {
   async runOnce(_requestId: string, _params: Record<string, unknown>) {
-    // no-op: pretend success
+    return;
   }
 }
+
+// 가짜 OrchestratorService - 실패 시나리오
 class OrchestratorServiceFakeFailure {
-  async runOnce(_requestId: string, _params: Record<string, unknown>) {
-    throw new Error('orchestrator failed (fake)');
+  async runOnce(requestId: string, _params: Record<string, unknown>) {
+    throw new OrchestrationError({
+      code: ErrorCode.TRANSIENT_UPSTREAM_ERROR,
+      requestId,
+      detailMessage: '모의 업스트림 에러 (테스트용)',
+    });
   }
 }
 
 describe('OrchestrateController (e2e)', () => {
   let app: INestApplication;
 
-  describe('success path', () => {
+  afterEach(async () => {
+    if (app) await app.close();
+  });
+
+  describe('성공 경로 테스트', () => {
     beforeAll(async () => {
       const moduleFixture: TestingModule = await Test.createTestingModule({
         imports: [AppModule],
@@ -31,23 +44,20 @@ describe('OrchestrateController (e2e)', () => {
       await app.init();
     });
 
-    afterAll(async () => {
-      await app.close();
-    });
-
-    it('/orchestrate/run (POST) -> 202 accepted', async () => {
-      await request(app.getHttpServer())
+    it('202 상태 코드와 요청 ID를 반환해야 합니다.', async () => {
+      const res = await request(app.getHttpServer())
         .post('/orchestrate/run')
         .send({ params: { userId: 'U1' } })
-        .expect(202)
-        .expect((res) => {
-          expect(res.body).toHaveProperty('status', 'accepted');
-          expect(res.body).toHaveProperty('requestId');
-        });
+        .expect(HttpStatus.ACCEPTED);
+
+      expect(res.body).toHaveProperty('ok', true);
+      expect(typeof res.body.requestId).toBe('string');
+      expect(res.headers).toHaveProperty('x-request-id');
+      expect(res.headers['x-request-id']).toBe(res.body.requestId);
     });
   });
 
-  describe('failure path', () => {
+  describe('실패 경로 테스트)', () => {
     beforeAll(async () => {
       const moduleFixture: TestingModule = await Test.createTestingModule({
         imports: [AppModule],
@@ -60,27 +70,26 @@ describe('OrchestrateController (e2e)', () => {
       await app.init();
     });
 
-    afterAll(async () => {
-      await app.close();
-    });
-
-    it('/orchestrate/run (POST) -> 5xx error', async () => {
-      await request(app.getHttpServer())
+    it('적절한 에러 응답을 반환해야 합니다.', async () => {
+      const res = await request(app.getHttpServer())
         .post('/orchestrate/run')
-        .send({ params: { userId: 'U1' } })
-        .expect((res) => {
-          // 전역 예외 필터 적용 상태에 따라 500/502 등 달라질 수 있음
-          expect(res.status).toBeGreaterThanOrEqual(500);
-          expect(res.status).toBeLessThan(600);
-          // 공통 에러 포맷 확정 전이므로, message 존재만 체크
-          expect(res.body).toHaveProperty('message');
-        });
+        .send({ params: { userId: 'U1' } });
+
+      expect(res.status).toBe(HttpStatus.BAD_GATEWAY);
+
+      expect(res.body).toHaveProperty('statusCode', HttpStatus.BAD_GATEWAY);
+      expect(res.body).toHaveProperty(
+        'code',
+        ErrorCode.TRANSIENT_UPSTREAM_ERROR,
+      );
+      expect(res.body).toHaveProperty('message');
+      expect(res.body).toHaveProperty('requestId');
+      expect(res.body).toHaveProperty('timestamp');
+      expect(res.headers['x-request-id']).toBe(res.body.requestId);
     });
   });
 
-  describe('real orchestrator flow (e2e)', () => {
-    let app: INestApplication;
-
+  describe('실제 서비스 통합 테스트', () => {
     beforeAll(async () => {
       const moduleFixture = await Test.createTestingModule({
         imports: [AppModule],
@@ -90,18 +99,15 @@ describe('OrchestrateController (e2e)', () => {
       await app.init();
     });
 
-    afterAll(async () => {
-      await app.close();
-    });
-
-    it('/orchestrate/run (POST) executes full pipeline', async () => {
+    it('전체 서비스 흐름이 정상적으로 실행되어 상태 코드 202와 요청 ID를 반환해야 합니다', async () => {
       const res = await request(app.getHttpServer())
         .post('/orchestrate/run')
-        .send({ params: { userId: 'TEST1' } })
-        .expect(202);
+        .send({ params: { userId: 'REAL-PIPELINE-TEST' } })
+        .expect(HttpStatus.ACCEPTED);
 
-      expect(res.body).toHaveProperty('status', 'accepted');
-      expect(res.body).toHaveProperty('requestId');
+      expect(res.body).toHaveProperty('ok', true);
+      expect(typeof res.body.requestId).toBe('string');
+      expect(res.headers['x-request-id']).toBe(res.body.requestId);
     });
   });
 });
