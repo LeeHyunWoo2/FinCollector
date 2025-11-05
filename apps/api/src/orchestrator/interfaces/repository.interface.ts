@@ -8,4 +8,5 @@ export abstract class RepositoryInterface {
   abstract findLatestByUnifiedId(
     unifiedId: string,
   ): Promise<NormalizedRecord[]>;
+  // TODO: 후속 스프린트에서 조회 API (예: GET /records/:unifiedId)에서 사용
 }

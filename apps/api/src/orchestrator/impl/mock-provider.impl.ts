@@ -11,6 +11,7 @@ export class MockProviderImpl extends CollectorInterface {
     const now = new Date().toISOString();
 
     // 최소한의 가짜 데이터 (실제 기관 API를 흉내냄)
+    // TODO: 후속 스프린트에서 loan/stock 등 다른 mock provider 시나리오 추가
     return [
       {
         provider: 'mock-bank',

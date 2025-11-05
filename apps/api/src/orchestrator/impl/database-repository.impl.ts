@@ -57,6 +57,7 @@ export class DatabaseRepositoryImpl extends RepositoryInterface {
   async findLatestByUnifiedId(unifiedId: string): Promise<SchemaRecord[]> {
     const em = this.orm.em.fork();
     const entities = await em.find(EntityRecord, { userId: unifiedId });
+    // TODO: createdAt/updatedAt 기준 정렬 및 페이지네이션 전략 설계
     return entities.map((e) => e.payload as SchemaRecord);
   }
 }
