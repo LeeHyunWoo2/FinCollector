@@ -1,3 +1,15 @@
+## Step 1 — 프로젝트 기본 구조 & 공통 기능 마련
+
+- Fastify + NestJS로 기본 서버 틀 구성
+- ConfigModule + Joi로 환경변수 검증 구조 적용
+- RequestId Interceptor로 요청 추적 기능 도입
+- Pino Logger 기반 공통 로그 시스템 구성
+- HttpExceptionFilter로 예외 처리 흐름 정리
+- OrchestrationError로 서비스 로직과 HTTP 로직 분리
+- Collector / Normalizer / Repository 인터페이스 정의
+- 도메인 스키마(SourceData, NormalizedRecord) 정의
+- 레이어 구분(interface/impl) 기본 뼈대 구성
+
 ## Step 2 — Orchestrator 흐름(collect → normalize → save) 기본 완성
 
 - OrchestratorService 전체 동작 흐름 구성
